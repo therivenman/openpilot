@@ -5,18 +5,34 @@ This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
 from openpilot.selfdrive.ui.mici.layouts.settings import settings as OP
-from openpilot.selfdrive.ui.mici.layouts.settings.settings import SettingsBigButton
 from openpilot.selfdrive.ui.mici.layouts.settings.device import DeviceLayoutMici
+from openpilot.selfdrive.ui.mici.layouts.settings.settings import SettingsBigButton
 from openpilot.selfdrive.ui.mici.widgets.button import BigCircleButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog, BigDialog
-from openpilot.selfdrive.ui.sunnypilot.mici.layouts.sunnylink import SunnylinkLayoutMici
+from openpilot.selfdrive.ui.sunnypilot.mici.layouts.cruise import CruiseLayoutMici
+from openpilot.selfdrive.ui.sunnypilot.mici.layouts.display import DisplayLayoutMici
 from openpilot.selfdrive.ui.sunnypilot.mici.layouts.models import ModelsLayoutMici
+from openpilot.selfdrive.ui.sunnypilot.mici.layouts.steering import SteeringLayoutMici
+from openpilot.selfdrive.ui.sunnypilot.mici.layouts.sunnylink import SunnylinkLayoutMici
+from openpilot.selfdrive.ui.sunnypilot.mici.layouts.trips import TripsLayoutMici
+from openpilot.selfdrive.ui.sunnypilot.mici.layouts.visuals import VisualsLayoutMici
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr
 
 ICON_SIZE = 70
 BIG_ICON_SIZE = 110
+SP_ICON = "../../sunnypilot/selfdrive/assets/offroad"
+
+PANELS = [
+  ("sunnylink", SunnylinkLayoutMici, "icons_mici/settings/developer/ssh.png"),
+  ("models", ModelsLayoutMici, f"{SP_ICON}/icon_models.png"),
+  ("cruise", CruiseLayoutMici, f"{SP_ICON}/icon_vehicle.png"),
+  ("steering", SteeringLayoutMici, f"{SP_ICON}/icon_lateral.png"),
+  ("display", DisplayLayoutMici, f"{SP_ICON}/icon_display.png"),
+  ("visuals", VisualsLayoutMici, f"{SP_ICON}/icon_visuals.png"),
+  ("trips", TripsLayoutMici, f"{SP_ICON}/icon_trips.png"),
+]
 
 
 class SettingsLayoutSP(OP.SettingsLayout):
@@ -32,13 +48,12 @@ class SettingsLayoutSP(OP.SettingsLayout):
                                                 BIG_ICON_SIZE)
     self.icon_offroad_slider = gui_app.texture("icons_mici/settings/device/lkas.png", BIG_ICON_SIZE, BIG_ICON_SIZE)
 
-    sunnylink_panel = SunnylinkLayoutMici(back_callback=gui_app.pop_widget)
-    sunnylink_btn = SettingsBigButton(tr("sunnylink"), "", gui_app.texture("icons_mici/settings/developer/ssh.png", 55, 55))
-    sunnylink_btn.set_click_callback(lambda: gui_app.push_widget(sunnylink_panel))
-
-    models_panel = ModelsLayoutMici(back_callback=gui_app.pop_widget)
-    models_btn = SettingsBigButton(tr("models"), "", gui_app.texture("../../sunnypilot/selfdrive/assets/offroad/icon_models.png", ICON_SIZE, ICON_SIZE))
-    models_btn.set_click_callback(lambda: gui_app.push_widget(models_panel))
+    sp_buttons = []
+    for label, panel_cls, icon in PANELS:
+      panel = panel_cls(back_callback=gui_app.pop_widget) if panel_cls in (SunnylinkLayoutMici, ModelsLayoutMici) else panel_cls()
+      btn = SettingsBigButton(tr(label), "", gui_app.texture(icon, ICON_SIZE, ICON_SIZE))
+      btn.set_click_callback(lambda p=panel: gui_app.push_widget(p))
+      sp_buttons.append(btn)
 
     # onroad: enable button sits at the front (left of toggles)
     self._enable_offroad_btn_onroad = BigCircleButton(self.icon_offroad_enable, red=True)
@@ -55,9 +70,8 @@ class SettingsLayoutSP(OP.SettingsLayout):
     self._disable_offroad_btn.set_visible(lambda: ui_state.always_offroad)
 
     items = self._scroller._items.copy()
-
-    items.insert(1, sunnylink_btn)
-    items.insert(2, models_btn)
+    for i, btn in enumerate(sp_buttons):
+      items.insert(1 + i, btn)
 
     # front slots (only one ever visible at a time): exit-always-offroad, then enable-onroad
     items.insert(0, self._enable_offroad_btn_onroad)
