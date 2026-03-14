@@ -49,9 +49,10 @@ class SettingsLayoutSP(OP.SettingsLayout):
     self.icon_offroad_slider = gui_app.texture("icons_mici/settings/device/lkas.png", BIG_ICON_SIZE, BIG_ICON_SIZE)
 
     sp_buttons = []
-    for label, panel_cls, icon in PANELS:
+    for label, panel_cls, icon_path in PANELS:
       panel = panel_cls(back_callback=gui_app.pop_widget) if panel_cls in (SunnylinkLayoutMici, ModelsLayoutMici) else panel_cls()
-      btn = SettingsBigButton(tr(label), "", gui_app.texture(icon, ICON_SIZE, ICON_SIZE))
+      icon = gui_app.texture(icon_path, ICON_SIZE, ICON_SIZE)
+      btn = SettingsBigButton(tr(label), "", icon)
       btn.set_click_callback(lambda p=panel: gui_app.push_widget(p))
       sp_buttons.append(btn)
 
